@@ -2,6 +2,7 @@ import express from 'express';
 import rateLimit from 'express-rate-limit';
 import { query } from '../db/index.js';
 import { DEFAULT_SETTINGS } from '../services/defaults.js';
+import { isMailerConfigured, sendInquiryNotification } from '../services/mailer.js';
 
 const router = express.Router();
 
@@ -14,7 +15,9 @@ const inquiryLimiter = rateLimit({
 });
 
 async function loadSettingsMap() {
-  const res = await query('SELECT key, value FROM site_settings');
+  const res = await query(
+    "SELECT key, value FROM site_settings WHERE key IN ('theme', 'layout', 'contact')"
+  );
   const map = {
     theme: { ...DEFAULT_SETTINGS.theme },
     layout: { ...DEFAULT_SETTINGS.layout },
@@ -23,8 +26,6 @@ async function loadSettingsMap() {
   for (const row of res.rows) {
     if (map[row.key]) {
       map[row.key] = { ...map[row.key], ...(row.value || {}) };
-    } else {
-      map[row.key] = row.value;
     }
   }
   return map;
@@ -235,23 +236,50 @@ router.post('/inquiries', inquiryLimiter, async (req, res) => {
     const allowedTypes = ['jewelry_order', 'custom_request', 'art_inquiry', 'contact'];
     const safeType = allowedTypes.includes(inquiry_type) ? inquiry_type : 'contact';
 
+    const inquiryPayload = {
+      inquiry_type: safeType,
+      entity_type: String(entity_type || '').slice(0, 40),
+      entity_id: entity_id ? Number(entity_id) : null,
+      item_title: String(item_title || '').slice(0, 200),
+      variant_choice: String(variant_choice || '').slice(0, 200),
+      customer_name: cleanName.slice(0, 150),
+      customer_email: cleanEmail.slice(0, 200),
+      customer_phone: cleanPhone.slice(0, 60),
+      message: cleanMessage,
+    };
+
     await query(
       `INSERT INTO inquiries
         (inquiry_type, entity_type, entity_id, item_title, variant_choice,
          customer_name, customer_email, customer_phone, message)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
       [
-        safeType,
-        String(entity_type || '').slice(0, 40),
-        entity_id ? Number(entity_id) : null,
-        String(item_title || '').slice(0, 200),
-        String(variant_choice || '').slice(0, 200),
-        cleanName.slice(0, 150),
-        cleanEmail.slice(0, 200),
-        cleanPhone.slice(0, 60),
-        cleanMessage,
+        inquiryPayload.inquiry_type,
+        inquiryPayload.entity_type,
+        inquiryPayload.entity_id,
+        inquiryPayload.item_title,
+        inquiryPayload.variant_choice,
+        inquiryPayload.customer_name,
+        inquiryPayload.customer_email,
+        inquiryPayload.customer_phone,
+        inquiryPayload.message,
       ]
     );
+
+    // Skicka e-postnotifiering i bakgrunden (får aldrig blockera eller krascha kundens beställning)
+    if (isMailerConfigured()) {
+      query("SELECT value FROM site_settings WHERE key = 'notifications'")
+        .then((notifRes) => {
+          const cfg = notifRes.rows[0]?.value || {};
+          if (cfg.enabled !== false && Array.isArray(cfg.recipients) && cfg.recipients.length > 0) {
+            return sendInquiryNotification(inquiryPayload, cfg.recipients);
+          }
+          return null;
+        })
+        .catch((mailErr) => {
+          console.error('⚠️  Kunde inte skicka e-postnotifiering:', mailErr.message);
+        });
+    }
 
     return res.status(201).json({
       ok: true,

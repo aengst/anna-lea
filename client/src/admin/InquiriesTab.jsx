@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Archive, CheckCircle2, Mail, Phone, Trash2 } from 'lucide-react';
 import { apiDelete, apiGet, apiPut } from '../lib/api.js';
+import NotificationSettingsCard from './NotificationSettingsCard.jsx';
 
 const TYPE_LABELS = {
   jewelry_order: 'Beställning (smycke)',
@@ -98,6 +99,8 @@ export default function InquiriesTab({ onStatsChange }) {
           ))}
         </div>
       </div>
+
+      <NotificationSettingsCard />
 
       {error && <p className="text-sm text-red-700 bg-red-50 px-4 py-3">{error}</p>}
 

@@ -20,6 +20,12 @@ services:
       - JWT_SECRET=${JWT_SECRET}
       - INITIAL_ADMIN_EMAIL=${INITIAL_ADMIN_EMAIL}
       - UPLOAD_PATH=/app/uploads
+      - SMTP_HOST=${SMTP_HOST:-}
+      - SMTP_PORT=${SMTP_PORT:-587}
+      - SMTP_SECURE=${SMTP_SECURE:-false}
+      - SMTP_USER=${SMTP_USER:-}
+      - SMTP_PASS=${SMTP_PASS:-}
+      - SMTP_FROM=${SMTP_FROM:-}
     volumes:
       - ${HOST_UPLOADS_DIR:-/home/anders/srv/anna-lea/uploads}:/app/uploads
     depends_on:

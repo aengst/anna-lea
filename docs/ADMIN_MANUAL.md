@@ -33,6 +33,13 @@ Alla beställningar på smycken, förfrågningar på unika vigselringar, konstf�
 - Skriv gärna korta **egna anteckningar** i rutan längst ned på ett ärende (t.ex. *"Bokat provning tisdag 14:00"*). Anteckningen sparas automatiskt när du klickar utanför rutan och syns bara i admin.
 - Klicka på **Markera hanterad** eller **Arkivera** när du svarat kunden.
 
+### E-postnotifieringar vid nya beställningar & frågor
+Högst upp i fliken **Förfrågningar** finns rutan **E-postnotifieringar**:
+- Klicka på **Ändra** för att lägga till **en eller flera e-postadresser** som ska få ett mail direkt när någon skickar en beställning eller fråga på hemsidan (du kan klistra in flera separerade med kommatecken).
+- Du kan enkelt ta bort en adress med krysset, eller tillfälligt pausa utskick med kryssrutan.
+- Klicka på **Skicka testmail** för att direkt kontrollera att mailen når fram.
+- När ett notifieringsmail kommer in kan du klicka direkt på **Svara** i ditt mailprogram för att svara kunden.
+
 ---
 
 ## 3. Hantera Smycken

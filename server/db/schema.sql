@@ -177,5 +177,9 @@ INSERT INTO site_settings (key, value) VALUES
   "addressLine2": "116 20 Södermalm, Stockholm",
   "instagramUrl": "https://www.instagram.com/",
   "copyright": "© Anna-Lea AB"
+}'::jsonb),
+('notifications', '{
+  "enabled": true,
+  "recipients": []
 }'::jsonb)
 ON CONFLICT (key) DO NOTHING;

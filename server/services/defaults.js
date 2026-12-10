@@ -42,8 +42,14 @@ export const DEFAULT_CONTACT = {
   copyright: '© Anna-Lea AB',
 };
 
+export const DEFAULT_NOTIFICATIONS = {
+  enabled: true,
+  recipients: [],
+};
+
 export const DEFAULT_SETTINGS = {
   theme: DEFAULT_THEME,
   layout: DEFAULT_LAYOUT,
   contact: DEFAULT_CONTACT,
+  notifications: DEFAULT_NOTIFICATIONS,
 };

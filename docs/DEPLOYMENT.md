@@ -61,6 +61,11 @@ Ingen extra `tunnel`-container eller `CLOUDFLARE_TUNNEL_TOKEN` behövs i stacken
 | `INITIAL_ADMIN_EMAIL` | `aengst@gmail.com` |
 | `HOST_UPLOADS_DIR` | `/home/anders/srv/anna-lea/uploads` |
 | `HOST_DB_DIR` | `/home/anders/srv/anna-lea/db` |
+| `SMTP_HOST` *(valfri)* | `smtp.gmail.com` *(för e-postnotifieringar vid nya beställningar/frågor)* |
+| `SMTP_PORT` *(valfri)* | `587` |
+| `SMTP_USER` *(valfri)* | *(t.ex. ditt Gmail-konto)* |
+| `SMTP_PASS` *(valfri)* | *(16-teckens Google Applösenord via `myaccount.google.com/apppasswords`)* |
+| `SMTP_FROM` *(valfri)* | `Anna-Lea <din.epost@gmail.com>` |
 
 4. Klicka på **Deploy the stack**. Portainer bygger `Dockerfile` lokalt på ZBook och startar de två containrarna:
    - `anna-lea` (port `3004`)

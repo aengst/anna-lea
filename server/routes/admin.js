@@ -5,6 +5,7 @@ import { getInitialAdminEmail, requireAdmin } from '../middleware/auth.js';
 import { processAndSaveImage } from '../services/imageProcessor.js';
 import { deleteFileByUrl } from '../services/storage.js';
 import { DEFAULT_SETTINGS } from '../services/defaults.js';
+import { getMailerStatus, sendTestNotification } from '../services/mailer.js';
 
 const router = express.Router();
 
@@ -619,8 +620,33 @@ router.put('/pages/:slug', async (req, res) => {
 });
 
 // ============================================================
-// INSTÄLLNINGAR (UTSEENDE, LAYOUT & KONTAKT)
+// INSTÄLLNINGAR (UTSEENDE, LAYOUT, KONTAKT & NOTIFIERINGAR)
 // ============================================================
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function sanitizeNotificationsPayload(body = {}) {
+  const rawList = Array.isArray(body.recipients) ? body.recipients : [];
+  const seen = new Set();
+  const recipients = [];
+
+  for (const entry of rawList) {
+    const email = String(entry || '').trim().toLowerCase();
+    if (!email) continue;
+    if (!EMAIL_REGEX.test(email)) {
+      throw new Error(`Ogiltig e-postadress: "${email}"`);
+    }
+    if (!seen.has(email)) {
+      seen.add(email);
+      recipients.push(email);
+    }
+  }
+
+  return {
+    enabled: body.enabled !== false,
+    recipients,
+  };
+}
+
 router.get('/settings', async (_req, res) => {
   try {
     const result = await query('SELECT key, value FROM site_settings');
@@ -628,11 +654,12 @@ router.get('/settings', async (_req, res) => {
       theme: { ...DEFAULT_SETTINGS.theme },
       layout: { ...DEFAULT_SETTINGS.layout },
       contact: { ...DEFAULT_SETTINGS.contact },
+      notifications: { ...DEFAULT_SETTINGS.notifications },
     };
     for (const row of result.rows) {
       settings[row.key] = { ...(settings[row.key] || {}), ...(row.value || {}) };
     }
-    return res.json({ settings });
+    return res.json({ settings, mailerStatus: getMailerStatus() });
   } catch (err) {
     console.error('Fel i GET /api/admin/settings:', err.message);
     return res.status(500).json({ error: 'Kunde inte hämta inställningar.' });
@@ -642,10 +669,17 @@ router.get('/settings', async (_req, res) => {
 router.put('/settings/:key', async (req, res) => {
   try {
     const { key } = req.params;
-    if (!['theme', 'layout', 'contact'].includes(key)) {
+    if (!['theme', 'layout', 'contact', 'notifications'].includes(key)) {
       return res.status(400).json({ error: 'Ogiltig inställningsnyckel.' });
     }
-    const value = req.body || {};
+    let value = req.body || {};
+    if (key === 'notifications') {
+      try {
+        value = sanitizeNotificationsPayload(value);
+      } catch (validationErr) {
+        return res.status(400).json({ error: validationErr.message });
+      }
+    }
     const result = await query(
       `INSERT INTO site_settings (key, value)
        VALUES ($1, $2::jsonb)
@@ -657,6 +691,27 @@ router.put('/settings/:key', async (req, res) => {
   } catch (err) {
     console.error('Fel i PUT /api/admin/settings/:key:', err.message);
     return res.status(500).json({ error: 'Kunde inte spara inställningar.' });
+  }
+});
+
+router.post('/notifications/test', async (req, res) => {
+  try {
+    let recipients = [];
+    if (Array.isArray(req.body?.recipients)) {
+      recipients = sanitizeNotificationsPayload({ recipients: req.body.recipients }).recipients;
+    } else {
+      const notifRes = await query("SELECT value FROM site_settings WHERE key = 'notifications'");
+      recipients = notifRes.rows[0]?.value?.recipients || [];
+    }
+
+    const result = await sendTestNotification(recipients);
+    return res.json({
+      ok: true,
+      message: `Testmail skickat till ${result.count} mottagare!`,
+    });
+  } catch (err) {
+    console.error('Fel vid testmail:', err.message);
+    return res.status(400).json({ error: err.message || 'Kunde inte skicka testmail.' });
   }
 });
 
