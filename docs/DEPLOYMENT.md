@@ -124,7 +124,23 @@ Inga kodändringar krävs! Gör bara följande tre saker:
 
 ---
 
-## 8. Framtida flytt till molntjänst
+## 8. Backup & Återställning på ZBook
+
+ZBooks nattliga backupskript (`/home/anders/scripts/zbook_backup.sh`, kl. 03:00 via root `cron`) säkerhetskopierar automatiskt till den externa disken (`/mnt/backup_drive`, ROG Strix Arion):
+
+- **Bilder & filer:** `/home/anders/srv/anna-lea/uploads` (via `/home/anders`)
+- **Konsekventa PostgreSQL-dumpar:** `$BACKUP_DIR/db_dumps/anna-lea-db_annalea_prod.sql.gz` och `anna-lea-db_annalea_dev.sql.gz` (samt alla övriga körande Postgres-containrar på ZBook, upptäcks automatiskt)
+- **Logg på ZBook:** `/home/anders/Logs/backup_log.txt`
+
+### Återställa Anna-Leas databas från en backup-dump
+```bash
+gunzip -c /mnt/backup_drive/latest/db_dumps/anna-lea-db_annalea_prod.sql.gz \
+  | sudo docker exec -i anna-lea-db psql -U annalea_user -d annalea_prod
+```
+
+---
+
+## 9. Framtida flytt till molntjänst
 
 1. Skapa en hanterad PostgreSQL-databas (t.ex. Neon, Railway, Supabase eller DigitalOcean) och ta en backup från ZBook:
    ```bash
